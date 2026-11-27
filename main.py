@@ -17,6 +17,16 @@ def main(page: ft.Page):
     page.padding = 0
     page.spacing = 0
     page.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
+    page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme = ft.Theme(
+        color_scheme=ft.ColorScheme(
+            on_surface=ft.Colors.BLACK,
+        ),
+        text_theme=ft.TextTheme(
+            body_large=ft.TextStyle(color=ft.Colors.BLACK),
+            body_medium=ft.TextStyle(color=ft.Colors.BLACK),
+        ),
+    )
 
     sessao = {
         "client": criar_cliente_supabase(CFG),
@@ -50,12 +60,10 @@ def main(page: ft.Page):
 
 if __name__ == "__main__":
     os.makedirs("assets/pratos", exist_ok=True)
-    host = os.environ.get("HOST", "0.0.0.0")
-    porta = int(os.environ.get("PORT", 8080))
     ft.run(
         main,
         view=ft.AppView.WEB_BROWSER,
-        host=host,
-        port=porta,
+        host="0.0.0.0" if os.getenv("RENDER") else "127.0.0.1",
+        port=int(os.getenv("PORT", 8550)),
         assets_dir="assets",
     )

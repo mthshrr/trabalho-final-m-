@@ -8,15 +8,32 @@ class RegistroModel:
     def listar(self) -> list[dict]:
         resp = self.client.table("registros").select("*").execute()
         registros = resp.data or []
+
+        mapa_cats = {}
         try:
             cats_resp = self.client.table("categorias").select("id, nome").execute()
             mapa_cats = {c["id"]: c["nome"] for c in (cats_resp.data or [])}
-            for r in registros:
-                cid = r.get("categoria_id")
-                if cid in mapa_cats:
-                    r["categorias"] = {"nome": mapa_cats[cid]}
         except Exception:
             pass
+
+        mapa_perfis = {}
+        try:
+            perfis_resp = self.client.table("perfis").select("id, nome, email").execute()
+            for p in (perfis_resp.data or []):
+                nome_exibicao = (p.get("nome") or "").strip()
+                if not nome_exibicao and p.get("email"):
+                    nome_exibicao = p["email"].split("@")[0]
+                mapa_perfis[p["id"]] = nome_exibicao or "Chef Sabor Terra"
+        except Exception:
+            pass
+
+        for r in registros:
+            cid = r.get("categoria_id")
+            if cid in mapa_cats:
+                r["categorias"] = {"nome": mapa_cats[cid]}
+            uid = r.get("user_id")
+            r["autor_nome"] = mapa_perfis.get(uid, "Chef da Comunidade")
+
         return registros
 
     def criar(self, dados: dict) -> dict:

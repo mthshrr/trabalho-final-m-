@@ -58,11 +58,12 @@ class RegistroController(BaseController):
         imagem_url: str = "",
     ) -> tuple[bool, str]:
         try:
-            self.exigir_login()
+            user_id = self.exigir_login()
             dados = self._preparar_dados(
                 categoria_id, titulo, descricao, tempo_preparo,
                 rendimento, ingredientes, modo_preparo, dica_chef, imagem_url
             )
+            dados["user_id"] = user_id
             self.model.criar(dados)
             return True, "Receita adicionada ao seu caderno Sabor Terra!"
         except ValueError as e:

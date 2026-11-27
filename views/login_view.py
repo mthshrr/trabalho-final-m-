@@ -24,6 +24,8 @@ def construir_login_view(page: ft.Page, sessao: dict, cfg, ao_autenticar) -> ft.
     campo_nome = ft.TextField(
         label="Nome completo",
         hint_text="Digite seu nome",
+        color=ft.Colors.BLACK,
+        cursor_color=ft.Colors.BLACK,
         bgcolor="#FFFDFC",
         border_color="#DDD0C2",
         focused_border_color=COR_BRONZE_ESCURO,
@@ -33,6 +35,8 @@ def construir_login_view(page: ft.Page, sessao: dict, cfg, ao_autenticar) -> ft.
     campo_email = ft.TextField(
         label="E-mail",
         hint_text="Digite seu e-mail",
+        color=ft.Colors.BLACK,
+        cursor_color=ft.Colors.BLACK,
         bgcolor="#FFFDFC",
         border_color="#DDD0C2",
         focused_border_color=COR_BRONZE_ESCURO,
@@ -41,6 +45,8 @@ def construir_login_view(page: ft.Page, sessao: dict, cfg, ao_autenticar) -> ft.
     campo_senha = ft.TextField(
         label="Senha",
         hint_text="Mínimo 8 caracteres",
+        color=ft.Colors.BLACK,
+        cursor_color=ft.Colors.BLACK,
         password=True,
         can_reveal_password=True,
         bgcolor="#FFFDFC",

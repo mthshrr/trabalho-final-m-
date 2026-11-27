@@ -475,7 +475,9 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
     cat_ctrl = CategoriaController(sessao)
 
     container_principal = ft.Column(spacing=45)
+    lista_receitas_comunidade = ft.ResponsiveRow(spacing=24, run_spacing=24)
     lista_receitas_usuario = ft.ResponsiveRow(spacing=24, run_spacing=24)
+
     filtro_categoria = ft.Dropdown(
         label="Filtrar por categoria",
         width=250,
@@ -529,23 +531,29 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
             else fallback_detalhe
         )
 
+        autor = receita.get("autor_nome")
+        subtitulo_topo = (
+            f"RECEITA DA COMUNIDADE • POSTADO POR {autor.upper()}"
+            if autor
+            else "SELEÇÃO ESPECIAL • SABOR TERRA"
+        )
+
         linhas_ing = [l.strip() for l in receita.get("ingredientes", "").split("\n") if l.strip()]
-        itens_ingredientes = []
-        for linha in linhas_ing:
-            itens_ingredientes.append(
-                ft.Container(
-                    padding=ft.Padding.symmetric(vertical=11),
-                    border=ft.Border.only(bottom=ft.BorderSide(1, "#d8cbbd")),
-                    content=ft.Row(
-                        vertical_alignment=ft.CrossAxisAlignment.START,
-                        spacing=10,
-                        controls=[
-                            ft.Text("✦", color=COR_BRONZE, size=12),
-                            ft.Text(linha, color=COR_TEXTO_MEDIO, size=14, expand=True),
-                        ],
-                    ),
-                )
+        itens_ingredientes = [
+            ft.Container(
+                padding=ft.Padding.symmetric(vertical=11),
+                border=ft.Border.only(bottom=ft.BorderSide(1, "#d8cbbd")),
+                content=ft.Row(
+                    vertical_alignment=ft.CrossAxisAlignment.START,
+                    spacing=10,
+                    controls=[
+                        ft.Text("✦", color=COR_BRONZE, size=12),
+                        ft.Text(linha, color=COR_TEXTO_MEDIO, size=14, expand=True),
+                    ],
+                ),
             )
+            for linha in linhas_ing
+        ]
 
         dica_texto = receita.get("dica_chef", "").strip()
         bloco_dica = (
@@ -653,7 +661,7 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=14,
                         controls=[
-                            ft.Text("SELEÇÃO ESPECIAL • SABOR TERRA", size=11, color=COR_BRONZE, weight=ft.FontWeight.BOLD),
+                            ft.Text(subtitulo_topo, size=11, color=COR_BRONZE, weight=ft.FontWeight.BOLD),
                             ft.Text(receita["titulo"], font_family="Georgia", size=32, color=COR_MARROM_ESCURO, text_align=ft.TextAlign.CENTER),
                             ft.Container(
                                 width=700,
@@ -755,7 +763,7 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
     def abrir_formulario_receita(receita_existente: dict | None = None):
         ok_cat, categorias = cat_ctrl.listar()
         if not ok_cat or not categorias:
-            mostrar_aviso(page, "Crie pelo menos uma categoria na aba 'Categorias' antes de adicionar receitas.", erro=True)
+            mostrar_aviso(page, "Crie pelo menos uma categoria na aba 'Sugestões' antes de adicionar receitas.", erro=True)
             return
 
         editando = receita_existente is not None
@@ -814,7 +822,7 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
         )
         page.show_dialog(dlg)
 
-    def criar_card_receita(item: dict, editavel: bool = False) -> ft.Control:
+    def criar_card_receita(item: dict, editavel: bool = False, mostrar_autor: bool = False) -> ft.Control:
         cat_nome = (
             item.get("categorias", {}).get("nome")
             if isinstance(item.get("categorias"), dict)
@@ -854,7 +862,41 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
                 )
             )
 
-        altura_corpo = 235 if editavel else 200
+        info_superior = [
+            ft.Text(
+                item["titulo"],
+                font_family="Georgia",
+                size=18,
+                color=COR_MARROM_ESCURO,
+                max_lines=2,
+                overflow=ft.TextOverflow.ELLIPSIS,
+            ),
+        ]
+
+        if mostrar_autor:
+            autor_nome = item.get("autor_nome") or "Chef da Comunidade"
+            info_superior.append(
+                ft.Text(
+                    f"Postado por: {autor_nome}",
+                    size=11,
+                    color=COR_BRONZE,
+                    weight=ft.FontWeight.BOLD,
+                    max_lines=1,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                )
+            )
+
+        info_superior.append(
+            ft.Text(
+                item["descricao"],
+                size=13,
+                color=COR_TEXTO_SUAVE,
+                max_lines=3,
+                overflow=ft.TextOverflow.ELLIPSIS,
+            )
+        )
+
+        altura_corpo = 265 if (editavel or mostrar_autor) else 205
 
         return ft.Container(
             col={"xs": 12, "sm": 6, "md": 3},
@@ -872,26 +914,7 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
                         content=ft.Column(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             controls=[
-                                ft.Column(
-                                    spacing=8,
-                                    controls=[
-                                        ft.Text(
-                                            item["titulo"],
-                                            font_family="Georgia",
-                                            size=18,
-                                            color=COR_MARROM_ESCURO,
-                                            max_lines=2,
-                                            overflow=ft.TextOverflow.ELLIPSIS,
-                                        ),
-                                        ft.Text(
-                                            item["descricao"],
-                                            size=13,
-                                            color=COR_TEXTO_SUAVE,
-                                            max_lines=3,
-                                            overflow=ft.TextOverflow.ELLIPSIS,
-                                        ),
-                                    ],
-                                ),
+                                ft.Column(spacing=6, controls=info_superior),
                                 ft.Row(wrap=True, spacing=8, controls=acoes),
                             ],
                         ),
@@ -910,15 +933,43 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
             filtro_categoria.value = atual
 
         ok, dados = reg_ctrl.listar()
+        lista_receitas_comunidade.controls.clear()
         lista_receitas_usuario.controls.clear()
+
         if not ok:
             mostrar_aviso(page, str(dados), erro=True)
         else:
-            filtrados = [
+            user_id_atual = sessao.get("user_id")
+
+            # 1. Seção separada na tela inicial visível para TODOS os usuários
+            if not dados:
+                lista_receitas_comunidade.controls.append(
+                    ft.Container(
+                        col=12,
+                        padding=24,
+                        bgcolor=COR_CARD,
+                        border=ft.Border.all(1, COR_BORDA),
+                        border_radius=5,
+                        content=ft.Text(
+                            "Nenhum usuário publicou receitas ainda. Publique a primeira no seu caderno abaixo!",
+                            color=COR_TEXTO_SUAVE,
+                        ),
+                    )
+                )
+            else:
+                for r in dados:
+                    eh_dono = r.get("user_id") == user_id_atual
+                    lista_receitas_comunidade.controls.append(
+                        criar_card_receita(r, editavel=eh_dono, mostrar_autor=True)
+                    )
+
+            # 2. Caderno pessoal (somente as receitas do usuário logado)
+            minhas_receitas = [
                 r for r in dados
-                if filtro_categoria.value in (None, "TODAS") or r["categoria_id"] == filtro_categoria.value
+                if r.get("user_id") == user_id_atual
+                and (filtro_categoria.value in (None, "TODAS") or r["categoria_id"] == filtro_categoria.value)
             ]
-            if not filtrados:
+            if not minhas_receitas:
                 lista_receitas_usuario.controls.append(
                     ft.Container(
                         col=12,
@@ -927,14 +978,16 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
                         border=ft.Border.all(1, COR_BORDA),
                         border_radius=5,
                         content=ft.Text(
-                            "Você ainda não cadastrou receitas próprias nesta categoria. Clique em '+ Nova Receita' para adicionar ao seu livro.",
+                            "Você ainda não cadastrou receitas próprias nesta categoria. Clique em '+ Nova Receita' para publicar.",
                             color=COR_TEXTO_SUAVE,
                         ),
                     )
                 )
             else:
-                for r in filtrados:
-                    lista_receitas_usuario.controls.append(criar_card_receita(r, editavel=True))
+                for r in minhas_receitas:
+                    lista_receitas_usuario.controls.append(
+                        criar_card_receita(r, editavel=True, mostrar_autor=True)
+                    )
         page.update()
 
     filtro_categoria.on_select = carregar_dados_usuario
@@ -995,47 +1048,46 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
             ],
         )
 
-        cards_destaque = []
-        for dest in [r for r in CATALOGO_SABOR_TERRA if r["secao"] == "destaque"]:
-            cards_destaque.append(
-                ft.Container(
-                    col={"xs": 12, "md": 6},
-                    bgcolor=COR_CARD,
-                    border_radius=5,
-                    shadow=SOMBRA_CARD,
-                    clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-                    content=ft.Column(
-                        spacing=0,
-                        controls=[
-                            ft.Image(
-                                src=dest["imagem_url"],
-                                height=260,
-                                width=float("inf"),
-                                fit=ft.BoxFit.COVER,
-                                error_content=criar_placeholder_imagem(dest["titulo"], altura=260),
+        cards_destaque = [
+            ft.Container(
+                col={"xs": 12, "md": 6},
+                bgcolor=COR_CARD,
+                border_radius=5,
+                shadow=SOMBRA_CARD,
+                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                content=ft.Column(
+                    spacing=0,
+                    controls=[
+                        ft.Image(
+                            src=dest["imagem_url"],
+                            height=260,
+                            width=float("inf"),
+                            fit=ft.BoxFit.COVER,
+                            error_content=criar_placeholder_imagem(dest["titulo"], altura=260),
+                        ),
+                        ft.Container(
+                            height=210,
+                            padding=26,
+                            content=ft.Column(
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                controls=[
+                                    ft.Column(
+                                        spacing=10,
+                                        controls=[
+                                            ft.Text("RECEITA EM DESTAQUE", size=11, color=COR_BRONZE, weight=ft.FontWeight.BOLD),
+                                            ft.Text(dest["titulo"], font_family="Georgia", size=24, color=COR_MARROM_ESCURO),
+                                            ft.Text(dest["descricao"], size=14, color=COR_TEXTO_SUAVE, max_lines=3, overflow=ft.TextOverflow.ELLIPSIS),
+                                        ],
+                                    ),
+                                    botao_terracota("Conhecer receita", lambda _, r=dest: abrir_pagina_receita(r)),
+                                ],
                             ),
-                            ft.Container(
-                                height=210,
-                                padding=26,
-                                content=ft.Column(
-                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                                    controls=[
-                                        ft.Column(
-                                            spacing=10,
-                                            controls=[
-                                                ft.Text("RECEITA EM DESTAQUE", size=11, color=COR_BRONZE, weight=ft.FontWeight.BOLD),
-                                                ft.Text(dest["titulo"], font_family="Georgia", size=24, color=COR_MARROM_ESCURO),
-                                                ft.Text(dest["descricao"], size=14, color=COR_TEXTO_SUAVE, max_lines=3, overflow=ft.TextOverflow.ELLIPSIS),
-                                            ],
-                                        ),
-                                        botao_terracota("Conhecer receita", lambda _, r=dest: abrir_pagina_receita(r)),
-                                    ],
-                                ),
-                            ),
-                        ],
-                    ),
-                )
+                        ),
+                    ],
+                ),
             )
+            for dest in [r for r in CATALOGO_SABOR_TERRA if r["secao"] == "destaque"]
+        ]
 
         secao_favoritas = ft.Container(
             bgcolor=COR_BEGE_SECAO,
@@ -1084,6 +1136,34 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
             ],
         )
 
+        secao_comunidade = ft.Container(
+            bgcolor=COR_BEGE_SECAO,
+            padding=ft.Padding.symmetric(horizontal=28, vertical=36),
+            border_radius=6,
+            content=ft.Column(
+                spacing=24,
+                controls=[
+                    ft.Row(
+                        wrap=True,
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Column(
+                                spacing=6,
+                                controls=[
+                                    ft.Text("COMUNIDADE SABOR TERRA", size=11, color=COR_BRONZE, weight=ft.FontWeight.BOLD),
+                                    ft.Text("Receitas Compartilhadas pelos Usuários", font_family="Georgia", size=28, color=COR_MARROM_ESCURO),
+                                    ft.Text("Explore criações enviadas pelos membros da nossa cozinha.", size=14, color=COR_TEXTO_SUAVE),
+                                ],
+                            ),
+                            botao_terracota("+ Publicar Nova Receita", lambda _: abrir_formulario_receita(), escuro=True),
+                        ],
+                    ),
+                    lista_receitas_comunidade,
+                ],
+            ),
+        )
+
         secao_usuario = ft.Column(
             spacing=20,
             controls=[
@@ -1120,6 +1200,7 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
             secao_selecao,
             secao_favoritas,
             secao_mais_sabores,
+            secao_comunidade,
             secao_usuario,
         ])
         carregar_dados_usuario()

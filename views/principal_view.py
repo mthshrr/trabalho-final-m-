@@ -34,7 +34,7 @@ def construir_principal_view(page: ft.Page, sessao: dict, cfg: dict, ao_sair) ->
     )
 
     def sair(_):
-        AuthController(cfg).sair(sessao)
+        AuthController(sessao, cfg).logout()
         ao_sair()
 
     def navegar(destino: str):
@@ -46,7 +46,7 @@ def construir_principal_view(page: ft.Page, sessao: dict, cfg: dict, ao_sair) ->
         elif destino == "sobre":
             conteudo = construir_sobre_view()
         elif destino == "contato":
-            conteudo = construir_contato_view(page)
+            conteudo = construir_contato_view(page, sessao)
         elif destino == "perfil":
             conteudo = construir_perfil_view(page, sessao, ao_sair)
         else:
@@ -83,7 +83,7 @@ def construir_principal_view(page: ft.Page, sessao: dict, cfg: dict, ao_sair) ->
         barra_links.controls = [
             criar_item_menu("inicio", "Início"),
             criar_item_menu("sobre", "Sobre"),
-            criar_item_menu("contato", "Contato"),
+            criar_item_menu("contato", "Opiniões & Contato"),
             criar_item_menu("perfil", "Meu Perfil"),
             criar_item_menu("sugestoes", "Sugestões"),
             ft.OutlinedButton(

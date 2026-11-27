@@ -1,4 +1,5 @@
 import flet as ft
+from controllers.comentario_controller import ComentarioController
 from controllers.perfil_controller import PerfilController
 from views.componentes import (
     COR_BEGE_HERO,
@@ -103,22 +104,157 @@ def construir_sobre_view() -> ft.Control:
     )
 
 
-def construir_contato_view(page: ft.Page) -> ft.Control:
-    tf_nome = ft.TextField(label="Nome completo", hint_text="Digite seu nome", bgcolor="#FFFDFC", border_color="#DDD0C2", border_radius=3)
-    tf_email = ft.TextField(label="E-mail", hint_text="Digite seu e-mail", bgcolor="#FFFDFC", border_color="#DDD0C2", border_radius=3)
-    tf_assunto = ft.TextField(label="Assunto", hint_text="Sugestão, dúvida, parceria...", bgcolor="#FFFDFC", border_color="#DDD0C2", border_radius=3)
-    tf_msg = ft.TextField(label="Mensagem", hint_text="Escreva sua mensagem...", multiline=True, min_lines=4, bgcolor="#FFFDFC", border_color="#DDD0C2", border_radius=3)
+def construir_contato_view(page: ft.Page, sessao: dict) -> ft.Control:
+    ctrl = ComentarioController(sessao)
+    perfil_ctrl = PerfilController(sessao)
+    ok_p, perfil = perfil_ctrl.obter_perfil()
+    nome_padrao = perfil.get("nome", "") if ok_p and isinstance(perfil, dict) else ""
+
+    tf_nome = ft.TextField(
+        label="Nome completo",
+        value=nome_padrao,
+        hint_text="Digite seu nome",
+        bgcolor="#FFFDFC",
+        border_color="#DDD0C2",
+        border_radius=3,
+    )
+    tf_email = ft.TextField(
+        label="E-mail",
+        value=sessao.get("email", ""),
+        hint_text="Digite seu e-mail",
+        bgcolor="#FFFDFC",
+        border_color="#DDD0C2",
+        border_radius=3,
+    )
+    tf_assunto = ft.TextField(
+        label="Assunto",
+        hint_text="Sugestão de prato, elogio, avaliação...",
+        bgcolor="#FFFDFC",
+        border_color="#DDD0C2",
+        border_radius=3,
+    )
+    tf_msg = ft.TextField(
+        label="Comentário ou Opinião",
+        hint_text="Compartilhe sua opinião sobre as receitas ou deixe sua sugestão...",
+        multiline=True,
+        min_lines=4,
+        bgcolor="#FFFDFC",
+        border_color="#DDD0C2",
+        border_radius=3,
+    )
+
+    lista_comentarios = ft.ResponsiveRow(spacing=20, run_spacing=20)
+    txt_total_comentarios = ft.Text("0 opiniões", size=12, color=COR_BRONZE_ESCURO, weight=ft.FontWeight.W_600)
+
+    def carregar_comentarios():
+        ok, dados = ctrl.listar()
+        lista_comentarios.controls.clear()
+        if not ok:
+            mostrar_aviso(page, str(dados), erro=True)
+            page.update()
+            return
+
+        total = len(dados)
+        txt_total_comentarios.value = f"{total} {'opinião registrada' if total == 1 else 'opiniões registradas'}"
+
+        if not dados:
+            lista_comentarios.controls.append(
+                ft.Container(
+                    col=12,
+                    padding=24,
+                    bgcolor=COR_CARD,
+                    border=ft.Border.all(1, COR_BORDA_CARD),
+                    border_radius=5,
+                    content=ft.Text(
+                        "Ainda não há comentários publicados. Seja o primeiro a deixar sua opinião acima!",
+                        color=COR_TEXTO_SUAVE,
+                        size=14,
+                    ),
+                )
+            )
+        else:
+            for item in dados:
+                eh_autor = item.get("user_id") == sessao.get("user_id")
+                data_bruta = str(item.get("created_at") or "")[:10]
+                if len(data_bruta) == 10:
+                    partes = data_bruta.split("-")
+                    data_fmt = f"{partes[2]}/{partes[1]}/{partes[0]}"
+                else:
+                    data_fmt = ""
+
+                acoes = []
+                if eh_autor:
+                    acoes.append(
+                        botao_contorno(
+                            "Excluir",
+                            lambda _, c=item: confirmar_exclusao(
+                                page,
+                                "Excluir comentário",
+                                "Deseja remover sua opinião do mural?",
+                                lambda: (ctrl.excluir(c["id"]), carregar_comentarios()),
+                            ),
+                            cor_texto=COR_ERRO,
+                        )
+                    )
+
+                lista_comentarios.controls.append(
+                    ft.Container(
+                        col={"xs": 12, "md": 6},
+                        bgcolor=COR_CARD,
+                        border=ft.Border.all(1, COR_BORDA_CARD),
+                        border_radius=5,
+                        shadow=SOMBRA_CARD,
+                        padding=22,
+                        content=ft.Column(
+                            spacing=10,
+                            controls=[
+                                ft.Row(
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                    controls=[
+                                        ft.Text(
+                                            (item.get("assunto") or "Opinião").upper(),
+                                            size=10,
+                                            color=COR_BRONZE,
+                                            weight=ft.FontWeight.BOLD,
+                                        ),
+                                        ft.Text(data_fmt, size=11, color=COR_TEXTO_SUAVE),
+                                    ],
+                                ),
+                                ft.Text(
+                                    f"“{item.get('mensagem', '')}”",
+                                    size=14,
+                                    color=COR_TEXTO_MEDIO,
+                                ),
+                                ft.Divider(color=COR_BORDA),
+                                ft.Row(
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                    controls=[
+                                        ft.Text(
+                                            f"Por: {item.get('nome', 'Usuário')}",
+                                            font_family="Georgia",
+                                            size=14,
+                                            color=COR_MARROM_ESCURO,
+                                            weight=ft.FontWeight.BOLD,
+                                        ),
+                                        ft.Row(controls=acoes),
+                                    ],
+                                ),
+                            ],
+                        ),
+                    )
+                )
+        page.update()
 
     def enviar(_):
-        if not tf_nome.value or not tf_email.value or not tf_msg.value:
-            mostrar_aviso(page, "Preencha nome, e-mail e mensagem.", erro=True)
-            return
-        tf_nome.value = ""
-        tf_email.value = ""
-        tf_assunto.value = ""
-        tf_msg.value = ""
-        mostrar_aviso(page, "Mensagem enviada com sucesso para o Sabor Terra!")
-        page.update()
+        ok, msg = ctrl.criar(tf_nome.value, tf_email.value, tf_assunto.value, tf_msg.value)
+        mostrar_aviso(page, msg, erro=not ok)
+        if ok:
+            tf_assunto.value = ""
+            tf_msg.value = ""
+            carregar_comentarios()
+        else:
+            page.update()
 
     hero_contato = ft.Container(
         bgcolor=COR_BEGE_HERO,
@@ -130,13 +266,13 @@ def construir_contato_view(page: ft.Page) -> ft.Control:
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=14,
             controls=[
-                ft.Text("SABOR TERRA • NOSSA CONEXÃO", size=11, color=COR_BRONZE_ESCURO, weight=ft.FontWeight.W_600),
+                ft.Text("SABOR TERRA • OPINIÕES & CONTATO", size=11, color=COR_BRONZE_ESCURO, weight=ft.FontWeight.W_600),
                 ft.Text("Vamos conversar sobre gastronomia?", font_family="Georgia", size=30, color="#30251F"),
                 ft.Container(
                     width=620,
                     content=ft.Text(
-                        "Toda boa experiência começa com uma troca de ideias. "
-                        "Compartilhe sugestões, descubra novos sabores e faça parte da nossa história.",
+                        "Deixe seu comentário, avaliação ou sugestão de prato. "
+                        "Suas opiniões ficam registradas abaixo para inspirar toda a comunidade.",
                         size=14,
                         color="#716156",
                         text_align=ft.TextAlign.CENTER,
@@ -155,8 +291,8 @@ def construir_contato_view(page: ft.Page) -> ft.Control:
                 ft.Text("FALE CONOSCO", size=11, color=COR_BRONZE_ESCURO, weight=ft.FontWeight.W_600),
                 ft.Text("Toda grande receita começa com uma boa conversa.", font_family="Georgia", size=24, color="#30251F"),
                 ft.Text(
-                    "Quer sugerir um prato, compartilhar uma experiência ou tirar dúvidas sobre nossas receitas? "
-                    "Será um prazer receber sua mensagem.",
+                    "Quer sugerir um prato, compartilhar uma experiência ou avaliar nossas receitas? "
+                    "Preencha o formulário ao lado.",
                     size=14,
                     color="#716156",
                 ),
@@ -188,20 +324,6 @@ def construir_contato_view(page: ft.Page) -> ft.Control:
                         ),
                     ],
                 ),
-                ft.Row(
-                    vertical_alignment=ft.CrossAxisAlignment.START,
-                    spacing=16,
-                    controls=[
-                        ft.Text("03", color="#A17A5E", size=13, weight=ft.FontWeight.BOLD),
-                        ft.Column(
-                            spacing=4,
-                            controls=[
-                                ft.Text("Nossa cozinha", weight=ft.FontWeight.W_600, color="#30251F", size=14),
-                                ft.Text("Atendimento online\nNovas receitas publicadas quinzenalmente", color="#716156", size=13),
-                            ],
-                        ),
-                    ],
-                ),
             ],
         ),
     )
@@ -216,22 +338,45 @@ def construir_contato_view(page: ft.Page) -> ft.Control:
             spacing=14,
             controls=[
                 ft.Text("SUA OPINIÃO É IMPORTANTE", size=11, color=COR_BRONZE_ESCURO, weight=ft.FontWeight.W_600),
-                ft.Text("Envie sua mensagem", font_family="Georgia", size=22, color="#30251F"),
-                ft.Text("Preencha os campos abaixo e compartilhe sua ideia conosco.", size=13, color="#817267"),
+                ft.Text("Envie seu comentário ou opinião", font_family="Georgia", size=22, color="#30251F"),
                 tf_nome,
                 tf_email,
                 tf_assunto,
                 tf_msg,
-                botao_terracota("ENVIAR MENSAGEM", enviar, escuro=True),
+                botao_terracota("PUBLICAR OPINIÃO", enviar, escuro=True),
             ],
         ),
     )
 
+    secao_mural = ft.Column(
+        spacing=18,
+        controls=[
+            ft.Divider(color=COR_BORDA),
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Column(
+                        spacing=4,
+                        controls=[
+                            ft.Text("MURAL DA COMUNIDADE", size=11, color=COR_BRONZE, weight=ft.FontWeight.BOLD),
+                            ft.Text("Comentários e Opiniões dos Usuários", font_family="Georgia", size=26, color=COR_MARROM_ESCURO),
+                        ],
+                    ),
+                    txt_total_comentarios,
+                ],
+            ),
+            lista_comentarios,
+        ],
+    )
+
+    carregar_comentarios()
     return ft.Column(
         spacing=32,
         controls=[
             hero_contato,
             ft.ResponsiveRow(spacing=32, run_spacing=24, controls=[coluna_info, coluna_form]),
+            secao_mural,
         ],
     )
 
