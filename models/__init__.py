@@ -1,0 +1,1 @@
+# Camada Model (acesso ao Supabase)
