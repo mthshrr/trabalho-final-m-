@@ -43,7 +43,7 @@ def validar_url_opcional(valor: str | None) -> str:
         return ""
     if len(url) > 500:
         raise ValueError("URL da imagem muito longa (máximo 500 caracteres).")
-    if not (url.startswith("http://") or url.startswith("https://")):
+    if not (url.startswith("http://") or url.startswith("https://") or url.startswith("/pratos/")):
         raise ValueError("A URL da imagem deve começar com http:// ou https://")
     return url
 

@@ -1,11 +1,6 @@
-from concurrent.futures import ThreadPoolExecutor
-import hashlib
-import os
-import ssl
-import urllib.request
 import flet as ft
 from controllers.categoria_controller import CategoriaController
-from controllers.registro_controller import RegistroController
+from controllers.registro_controller import RegistroController, salvar_link_como_jpg
 from views.componentes import (
     COR_BEGE_DICA,
     COR_BEGE_SECAO,
@@ -24,45 +19,16 @@ from views.componentes import (
     mostrar_aviso,
 )
 
-PASTA_ASSETS_PRATOS = os.path.join("assets", "pratos")
-
 
 def obter_src_imagem(url: str) -> str:
-    """Baixa a imagem via Python para assets/pratos/ para evitar bloqueio CORS no navegador."""
-    if not url or not url.startswith("http"):
-        return url
-
-    os.makedirs(PASTA_ASSETS_PRATOS, exist_ok=True)
-    hash_nome = hashlib.md5(url.encode("utf-8")).hexdigest()[:16]
-    caminho_local = os.path.join(PASTA_ASSETS_PRATOS, f"{hash_nome}.jpg")
-    rota_web = f"/pratos/{hash_nome}.jpg"
-
-    if os.path.exists(caminho_local) and os.path.getsize(caminho_local) > 1024:
-        return rota_web
-
-    try:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": (
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-                ),
-                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
-            dados = resp.read()
-            if dados and len(dados) > 1024:
-                with open(caminho_local, "wb") as f:
-                    f.write(dados)
-                return rota_web
-    except Exception as exc:
-        print(f"Aviso ao baixar imagem ({url}): {exc}")
-
+    """Garante o uso do arquivo .jpg local em /pratos/."""
+    if not url:
+        return ""
+    if url.startswith("http://") or url.startswith("https://"):
+        try:
+            return salvar_link_como_jpg(url)
+        except Exception:
+            return url
     return url
 
 
@@ -81,7 +47,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 25,
         "tempo_cozimento": "40 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://bacalalo.com/cdn/shop/articles/ed2a1dd5aad71d719becf3cff83120e4.jpg?crop=center&height=427&v=1780792246&width=640",
+        "imagem_url": "/pratos/bacalhau_confitado.jpg",
         "ingredientes": (
             "800 g de lombo de bacalhau dessalgado\n"
             "500 ml de azeite de oliva\n"
@@ -118,7 +84,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "25 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.squarespace-cdn.com/content/v1/5f063187ead18a2e98ba7f9b/1656861607498-FSKLSWD7ORQTDGHF7CEW/starchefs-alex-hong-10.JPG",
+        "imagem_url": "/pratos/Risoto_de_Cogumelos_Selvagens.jpg",
         "ingredientes": (
             "320 g de arroz arbóreo\n"
             "250 g de cogumelos variados\n"
@@ -150,7 +116,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "25 minutos",
         "rendimento": "2 porções",
-        "imagem_url": "https://lumaguide.sfo3.digitaloceanspaces.com/media/place_images/2025/05/19/google_place_ChIJ1VN3bK3vlxIRSgeWREM9ZEs_photo_1.jpg",
+        "imagem_url": "/pratos/File_Mignon_ao_Molho_de_Vinho.jpg",
         "ingredientes": "400 g de filé mignon\n200 ml de vinho tinto seco\n200 ml de caldo de carne\n1 colher (sopa) de manteiga gelada\nAlecrim, sal e pimenta-do-reino",
         "modo_preparo": "Sele a carne: Doure o filé em fogo alto com azeite e manteiga por 3 minutos de cada lado.\nReduza o molho: Na mesma panela, adicione o vinho tinto e o caldo de carne até encorpar.\nFinalize: Desligue o fogo, incorpore a manteiga gelada e sirva sobre o filé.",
         "dica_chef": "Use um vinho tinto seco de boa qualidade, pois ele concentra todo o sabor no molho.",
@@ -163,7 +129,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "40 minutos",
         "rendimento": "8 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1578985545062-69928b1d9587",
+        "imagem_url": "/pratos/Bolo_de_Chocolate.jpg",
         "ingredientes": (
             "3 ovos\n"
             "1 xícara (chá) de açúcar\n"
@@ -189,7 +155,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "0 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://www.feinschmecker.de/uploads/media/jalag-fe-content-image/00/13580-Ceviche%20%283%29.png?v=1-0",
+        "imagem_url": "/pratos/ceviche_robalo.jpg",
         "ingredientes": "500 g de filé de robalo fresco em cubos\nSuco de 4 limões-taiti\n1 cebola roxa fatiada bem fina\n1 pimenta dedo-de-moça sem sementes picada\nCoentro fresco e sal a gosto",
         "modo_preparo": "Tempere o peixe: Coloque os cubos de robalo gelados em uma tigela com sal.\nAdicione os cítricos: Junte o suco de limão, a cebola roxa e a pimenta.\nSirva fresco: Deixe marinar por 10 minutos na geladeira, finalize com coentro e sirva.",
         "dica_chef": "Mantenha a tigela bem gelada para preservar a firmeza e o frescor do robalo.",
@@ -202,7 +168,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "5 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://meltmeal.com/wp-content/uploads/2025/12/meryem.ben24_93682_a_fine_dining_dessert_featuring_a_glossy_d_026d0227-b12b-429b-88cb-bf1d2d44e63d_2.webp",
+        "imagem_url": "/pratos/Mousse_de_Chocolate.jpg",
         "ingredientes": "200 g de chocolate meio amargo 70%\n3 ovos (claras e gemas separadas)\n2 colheres (sopa) de açúcar\n100 ml de creme de leite fresco",
         "modo_preparo": "Derreta o chocolate: Derreta o chocolate em banho-maria e misture o creme de leite.\nIncorpore os ovos: Junte as gemas peneiradas e depois envolva delicadamente as claras em neve.\nGele: Leve à geladeira por pelo menos 3 horas antes de servir.",
         "dica_chef": "Finalize com raspas de chocolate amargo e uma pitada sutil de flor de sal.",
@@ -215,7 +181,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 40,
         "tempo_cozimento": "10 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://flavormonk.com/assets/images/1774297502787-bjnpygo8.webp",
+        "imagem_url": "/pratos/nhoque_salvia.jpg",
         "ingredientes": "800 g de batata asterix cozida e espremida\n180 g de farinha de trigo\n1 gema de ovo\n80 g de manteiga\n15 folhas de sálvia fresca e parmesão ralado",
         "modo_preparo": "Faça a massa: Misture a batata morna com a gema, sal e a farinha aos poucos. Modele e corte os nhoques.\nCozinhe: Cozinhe em água fervente até subirem à superfície.\nDoure na manteiga: Salteie os nhoques na manteiga derretida com folhas de sálvia crocantes.",
         "dica_chef": "Asse as batatas com casca no forno em vez de cozinhar na água; a massa absorve menos farinha e fica muito mais leve.",
@@ -228,7 +194,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "90 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.squarespace-cdn.com/content/v1/5a3313b6ace8643e5c97d13d/1550121572954-WS903E6O5N0KIM64VI0E/ke17ZwdGBToddI8pDm48kLkXF2pIyv_F2eUT9F60jBl7gQa3H78H3Y0txjaiv_0fDoOvxcdMmMKkDsyUqMSsMWxHk725yiiHCCLfrh8O1z4YTzHvnKhyp6Da-NYroOW3ZGjoBKy3azqku80C789l0iyqMbMesKd95J-X4EagrgU9L3Sa3U8cogeb0tjXbfawd0urKshkc5MgdBeJmALQKw/Roys%2BKaanapali%2B-%2BRibs.jpg",
+        "imagem_url": "/pratos/Costelinha_Laqueada.jpg",
         "ingredientes": "1,2 kg de costelinha suína\n4 colheres (sopa) de mel\n3 colheres (sopa) de molho shoyu\n2 dentes de alho, gengibre ralado e suco de 1 laranja",
         "modo_preparo": "Asse lentamente: Tempere a costelinha e asse coberta com papel-alumínio a 180 °C por 1h15.\nPrepare o glacê: Reduza o mel, shoyu, laranja e gengibre até engrossar.\nLaqueie: Pincele a calda sobre a carne e volte ao forno descoberto por 15 minutos até dourar.",
         "dica_chef": "Pincele o molho duas vezes nos minutos finais para criar um brilho intenso.",
@@ -241,7 +207,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 25,
         "tempo_cozimento": "45 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://static.slobodnadalmacija.hr/images/slike/2024/12/24/k_28540395_640.jpg",
+        "imagem_url": "/pratos/Salada_de_Polvo.jpg",
         "ingredientes": "1 polvo limpo (cerca de 1 kg)\n200 g de batatas bolinha cozidas\n1 cebola roxa, pimentão amarelo e salsinha picada\nAzeite extra virgem e vinagre de vinho branco",
         "modo_preparo": "Cozinhe o polvo: Cozinhe o polvo em água fervente com 1 cebola e louro por cerca de 40 minutos até ficar macio.\nCorte: Deixe esfriar e corte os tentáculos em rodelas.\nTempere: Misture com as batatas, vegetais, azeite generoso, vinagre e ervas.",
         "dica_chef": "Deixe a salada descansar 30 minutos na geladeira para apurar os sabores.",
@@ -254,7 +220,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 45,
         "tempo_cozimento": "40 minutos",
         "rendimento": "1 pão grande",
-        "imagem_url": "https://www.thepetitparis.ca/cdn/shop/collections/Artisan-sourdough-bread.jpg?v=1672461907",
+        "imagem_url": "/pratos/Pao_Sourdough.jpg",
         "ingredientes": "500 g de farinha de trigo forte\n350 ml de água filtrada\n100 g de levain ativo\n10 g de sal marinho",
         "modo_preparo": "Autólise e dobra: Misture farinha e água, junte o levain e o sal, fazendo dobras a cada 30 minutos por 3 horas.\nFermentação fria: Modele e deixe fermentar na geladeira por 12 horas.\nAsse: Asse em panela de ferro pré-aquecida a 240 °C por 20 min tampado e 20 min destampado.",
         "dica_chef": "Aguarde o pão esfriar completamente sobre uma grade antes de cortar para manter o miolo úmido.",
@@ -267,7 +233,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "8 minutos",
         "rendimento": "3 porções",
-        "imagem_url": "https://static.tildacdn.one/tild3234-3934-4235-b335-306232633162/City212029.png",
+        "imagem_url": "/pratos/Camaroes_com_Ervas.jpg",
         "ingredientes": "500 g de camarões grandes limpos\n3 dentes de alho picados\nAzeite, raspas de limão-siciliano, tomilho e salsinha",
         "modo_preparo": "Aqueça o azeite: Salteie o alho rapidamente sem deixar queimar.\nGrelhe os camarões: Adicione os camarões em fogo alto por 2 minutos de cada lado.\nFinalize: Desligue o fogo, junte as ervas frescas e as raspas de limão.",
         "dica_chef": "Não cozinhe demais os camarões para que não percam a suculência.",
@@ -280,7 +246,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 35,
         "tempo_cozimento": "25 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1544025162-d76694265947?w=800",
+        "imagem_url": "/pratos/Carre_de_Cordeiro_com_Ervas.jpg",
         "ingredientes": (
             "1 carré de cordeiro com aproximadamente 800 g\n"
             "3 dentes de alho amassados\n"
@@ -313,7 +279,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 30,
         "tempo_cozimento": "0 minutos",
         "rendimento": "6 porções",
-        "imagem_url": "https://img.japanyokoso.com/pac_dir/spot/2025/L09489_A_01_mjm.jpg",
+        "imagem_url": "/pratos/Tiramisu_Classico.jpg",
         "ingredientes": "300 g de queijo mascarpone\n3 gemas e 80 g de açúcar\n200 g de biscoito champanhe\n1 xícara de café expresso frio e cacau em pó",
         "modo_preparo": "Prepare o creme: Bata as gemas com açúcar e incorpore o mascarpone delicadamente.\nMonte as camadas: Umedeça rapidamente os biscoitos no café e intercale com o creme.\nFinalize: Gele por 4 horas e polvilhe cacau em pó na hora de servir.",
         "dica_chef": "Use café expresso sem açúcar para equilibrar a doçura do creme.",
@@ -326,7 +292,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "40 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1470124182917-cc6e71b22ecc?w=800",
+        "imagem_url": "/pratos/creme_brulee.jpg",
         "ingredientes": "500 ml de creme de leite fresco\n5 gemas\n80 g de açúcar + açúcar extra para caramelizar\n1 fava de baunilha",
         "modo_preparo": "Infusione: Aqueça o creme de leite com a baunilha. Misture às gemas batidas com açúcar.\nAsse em banho-maria: Distribua em ramequins e asse a 150 °C por 40 minutos.\nCaramelize: Após gelar, polvilhe açúcar e queime com maçarico.",
         "dica_chef": "O centro do creme deve sair do forno ainda levemente tremulante.",
@@ -339,7 +305,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 40,
         "tempo_cozimento": "10 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1587740908075-9e245070dfaa?w=800",
+        "imagem_url": "/pratos/ravioli_ricota_espinafre.jpg",
         "ingredientes": "400 g de massa fresca para ravioli\n250 g de ricota fresca amassada\n1 maço de espinafre refogado e picado\n50 g de parmesão, noz-moscada, manteiga e sálvia",
         "modo_preparo": "Prepare o recheio: Misture a ricota, o espinafre bem escorrido, o parmesão e noz-moscada.\nModele: Recheie a massa fresca e feche bem as bordas.\nCozinhe e sirva: Cozinhe em água salgada por 4 minutos e envolva na manteiga aromatizada.",
         "dica_chef": "Esprema bem o espinafre depois de refogar para o recheio ficar firme e cremoso.",
@@ -352,7 +318,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "15 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800",
+        "imagem_url": "/pratos/Salmao_ao_Molho_de_Maracuja.jpg",
         "ingredientes": (
             "4 filés de salmão de aproximadamente 150 g cada\n"
             "1 colher de sopa de azeite\n"
@@ -385,7 +351,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 20,
         "tempo_cozimento": "50 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://espaconatelie.com.br/wp-content/uploads/2025/04/polenta-cremosa-pronta.jpg",
+        "imagem_url": "/pratos/polenta_ragu.jpg",
         "ingredientes": "250 g de fubá mimoso\n1,2 L de caldo de legumes\n500 g de carne bovina desfiada\n400 g de tomate pelado, cebola, alho, manteiga e parmesão",
         "modo_preparo": "Prepare o ragu: Cozinhe a carne com tomate pelado, cebola e alho por 45 minutos.\nCozinhe a polenta: Mexa o fubá no caldo fervente até engrossar, finalizando com manteiga e parmesão.\nSirva: Disponha a polenta nos pratos e cubra com o ragu quente.",
         "dica_chef": "Finalize com folhas de manjericão fresco.",
@@ -398,7 +364,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "30 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://sirop-de-liege.com/files/uploads/2026/05/poire-au-vin-rouge-sirop-liege.png",
+        "imagem_url": "/pratos/Pera_ao_Vinho.jpg",
         "ingredientes": "4 peras firmes descascadas\n500 ml de vinho tinto seco\n120 g de açúcar mascavo\n2 paus de canela, cravos e casca de laranja",
         "modo_preparo": "Ferva a calda: Leve o vinho, o açúcar e as especiarias ao fogo.\nCozinhe as peras: Mergulhe as peras e cozinhe em fogo baixo por 25 minutos.\nReduza: Retire as peras, reduza a calda por 10 minutos e sirva por cima.",
         "dica_chef": "Sirva morna com creme batido ou sorvete de baunilha.",
@@ -411,7 +377,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "25 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://cheffelipeoria.com.br/cdn/shop/files/42faa1fc133e967e303598a1aca3d845.jpg?v=1729826949",
+        "imagem_url": "/pratos/Creme_de_Mandioquinha.jpg",
         "ingredientes": "600 g de mandioquinha descascada\n1 alho-poró fatiado\n800 ml de caldo de legumes\n100 ml de creme de leite fresco, noz-moscada e ervas",
         "modo_preparo": "Refogue: Refogue o alho-poró na manteiga, junte a mandioquinha e o caldo.\nBata o creme: Cozinhe até amaciar e bata no liquidificador.\nFinalize: Volte ao fogo com creme de leite, sal e noz-moscada.",
         "dica_chef": "Decore com cebolinha fresca picada e um fio de azeite.",
@@ -424,7 +390,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "15 minutos",
         "rendimento": "2 porções",
-        "imagem_url": "https://lumaguide.sfo3.digitaloceanspaces.com/media/place_images/2025/05/19/google_place_ChIJ1VN3bK3vlxIRSgeWREM9ZEs_photo_1.jpg",
+        "imagem_url": "/pratos/Medalhao_de_File_Mignon.jpg",
         "ingredientes": "2 medalhões altos de filé mignon\n150 ml de vinho tinto seco\n200 ml de caldo de carne\nManteiga, alecrim, sal grosso e pimenta",
         "modo_preparo": "Grelhe os medalhões: Sele por 3 minutos de cada lado em frigideira quente.\nPrepare o molho: Deglaceie com vinho tinto e caldo de carne até encorpar.\nSirva: Regue os medalhões com o molho e finalize com alecrim.",
         "dica_chef": "Deixe a carne descansar 3 minutos antes de servir.",
@@ -437,7 +403,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "25 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=800",
+        "imagem_url": "/pratos/Risoto_de_Limao_Siciliano.jpg",
         "ingredientes": "320 g de arroz arbóreo\n1 litro de caldo de legumes quente\nRaspas e suco de 1 limão-siciliano\n80 g de parmesão ralado e 2 colheres (sopa) de manteiga",
         "modo_preparo": "Refogue o arroz: Doure a cebola na manteiga e envolva os grãos de arroz.\nCozinhe aos poucos: Adicione o caldo quente concha por concha até ficar al dente.\nFinalize: Desligue o fogo e misture manteiga, parmesão e o limão-siciliano.",
         "dica_chef": "Adicione as raspas do limão apenas no final para manter o aroma fresco.",
@@ -450,7 +416,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "10 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=800",
+        "imagem_url": "/pratos/Petit_Gateau_de_Chocolate.jpg",
         "ingredientes": (
             "200 g de chocolate meio amargo picado\n"
             "100 g de manteiga sem sal\n"
@@ -469,16 +435,6 @@ CATALOGO_SABOR_TERRA = [
         "dica_chef": "Não ultrapasse 10 minutos de forno para garantir que o centro permaneça bem cremoso.",
     },
 ]
-
-
-def _sincronizar_imagens_catalogo():
-    urls = list({item["imagem_url"] for item in CATALOGO_SABOR_TERRA if item.get("imagem_url")})
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        mapa_local = dict(zip(urls, pool.map(obter_src_imagem, urls)))
-    for item in CATALOGO_SABOR_TERRA:
-        url_orig = item.get("imagem_url", "")
-        if url_orig in mapa_local:
-            item["imagem_url"] = mapa_local[url_orig]
 
 
 def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
