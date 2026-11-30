@@ -158,15 +158,28 @@ CATALOGO_SABOR_TERRA = [
     {
         "secao": "selecao",
         "categoria": "Sobremesas",
-        "titulo": "Torta de Figo com Mel",
-        "descricao": "Massa delicada com figos e um toque especial de mel.",
-        "tempo_preparo": 30,
-        "tempo_cozimento": "35 minutos",
-        "rendimento": "6 porções",
+        "titulo": "Bolo de Chocolate",
+        "descricao": "Massa fofinha e úmida de cacau com cobertura cremosa de chocolate meio amargo.",
+        "tempo_preparo": 20,
+        "tempo_cozimento": "40 minutos",
+        "rendimento": "8 porções",
         "imagem_url": "https://images.unsplash.com/photo-1578985545062-69928b1d9587",
-        "ingredientes": "200 g de farinha de trigo\n100 g de manteiga gelada em cubos\n6 figos frescos fatiados\n3 colheres (sopa) de mel silvestre\n150 g de creme de ricota ou mascarpone",
-        "modo_preparo": "Prepare a massa: Misture farinha, manteiga e água gelada até formar uma massa lisa. Abra em forma de fundo removível.\nRecheie: Espalhe o creme de ricota e disponha os figos fatiados por cima.\nAsse e finalize: Leve ao forno a 180 °C por 35 minutos e regue com mel antes de servir.",
-        "dica_chef": "Polvilhe lascas de amêndoas torradas para dar crocância à torta.",
+        "ingredientes": (
+            "3 ovos\n"
+            "1 xícara (chá) de açúcar\n"
+            "1/2 xícara (chá) de óleo ou manteiga derretida\n"
+            "1 xícara (chá) de leite morno\n"
+            "1/2 xícara (chá) de chocolate em pó 50% cacau\n"
+            "2 xícaras (chá) de farinha de trigo peneirada\n"
+            "1 colher (sopa) de fermento em pó\n"
+            "200 g de chocolate meio amargo + 100 ml de creme de leite (para a cobertura)"
+        ),
+        "modo_preparo": (
+            "Prepare a massa: Bata os ovos, o açúcar, o óleo e o leite até homogeneizar. Adicione o chocolate em pó e a farinha aos poucos, finalizando com o fermento.\n"
+            "Asse o bolo: Despeje em uma forma untada e enfarinhada e leve ao forno preaquecido a 180 °C por cerca de 35 a 40 minutos.\n"
+            "Finalize com a ganache: Derreta o chocolate meio amargo com o creme de leite, cubra o bolo ainda morno e sirva."
+        ),
+        "dica_chef": "Peneirar o chocolate em pó e a farinha deixa a massa muito mais leve e aerada.",
     },
     {
         "secao": "selecao",
