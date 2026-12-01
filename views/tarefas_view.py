@@ -1,3 +1,4 @@
+import os
 import flet as ft
 from controllers.categoria_controller import CategoriaController
 from controllers.registro_controller import RegistroController, salvar_link_como_jpg
@@ -21,7 +22,7 @@ from views.componentes import (
 
 
 def obter_src_imagem(url: str) -> str:
-    """Garante o uso do arquivo .jpg local em /pratos/."""
+    """Resolve o arquivo local em assets/pratos/ independentemente da extensão real."""
     if not url:
         return ""
     if url.startswith("http://") or url.startswith("https://"):
@@ -29,6 +30,17 @@ def obter_src_imagem(url: str) -> str:
             return salvar_link_como_jpg(url)
         except Exception:
             return url
+
+    if url.startswith("/pratos/"):
+        nome_arquivo = url.removeprefix("/pratos/")
+        pasta = os.path.join("assets", "pratos")
+        if os.path.exists(os.path.join(pasta, nome_arquivo)):
+            return url
+        base = os.path.splitext(nome_arquivo)[0].lower()
+        if os.path.isdir(pasta):
+            for arq in os.listdir(pasta):
+                if os.path.splitext(arq)[0].lower() == base:
+                    return f"/pratos/{arq}"
     return url
 
 
@@ -47,7 +59,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 25,
         "tempo_cozimento": "40 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "/pratos/bacalhau_confitado.jpg",
+        "imagem_url": "/pratos/Bacalhau_Conflitado.jpg",
         "ingredientes": (
             "800 g de lombo de bacalhau dessalgado\n"
             "500 ml de azeite de oliva\n"
@@ -84,7 +96,7 @@ CATALOGO_SABOR_TERRA = [
         "tempo_preparo": 15,
         "tempo_cozimento": "25 minutos",
         "rendimento": "4 porções",
-        "imagem_url": "/pratos/Risoto_de_Cogumelos_Selvagens.jpg",
+        "imagem_url": "/pratos/Risoto_Cogumelos_Selvagens.jpg",
         "ingredientes": (
             "320 g de arroz arbóreo\n"
             "250 g de cogumelos variados\n"
@@ -1026,7 +1038,7 @@ def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
                     spacing=0,
                     controls=[
                         ft.Image(
-                            src=dest["imagem_url"],
+                            src=obter_src_imagem(dest["imagem_url"]),
                             height=260,
                             width=float("inf"),
                             fit=ft.BoxFit.COVER,
