@@ -438,8 +438,6 @@ CATALOGO_SABOR_TERRA = [
 
 
 def construir_receitas_view(page: ft.Page, sessao: dict) -> ft.Control:
-    _sincronizar_imagens_catalogo()
-
     reg_ctrl = RegistroController(sessao)
     cat_ctrl = CategoriaController(sessao)
 
