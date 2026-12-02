@@ -1,9 +1,3 @@
-import hashlib
-from io import BytesIO
-import os
-import ssl
-import urllib.request
-
 from controllers.base import BaseController, traduzir_erro
 from controllers.validacao import (
     limpar_texto,
@@ -13,55 +7,6 @@ from controllers.validacao import (
     validar_uuid,
 )
 from models.registro import RegistroModel
-
-PASTA_ASSETS_PRATOS = os.path.join("assets", "pratos")
-
-
-def salvar_link_como_jpg(url: str) -> str:
-    """Baixa a imagem do link informado, salva em assets/pratos/*.jpg e retorna a rota local."""
-    if not url or url.startswith("/pratos/"):
-        return url
-
-    os.makedirs(PASTA_ASSETS_PRATOS, exist_ok=True)
-    hash_nome = hashlib.md5(url.encode("utf-8")).hexdigest()[:16]
-    caminho_local = os.path.join(PASTA_ASSETS_PRATOS, f"{hash_nome}.jpg")
-    rota_web = f"/pratos/{hash_nome}.jpg"
-
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-            ),
-            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        },
-    )
-
-    try:
-        with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
-            dados = resp.read()
-    except Exception:
-        raise ValueError("Não foi possível baixar a imagem deste link. Verifique se o endereço está acessível.")
-
-    if not dados or len(dados) < 512:
-        raise ValueError("O link informado não retornou uma imagem válida.")
-
-    try:
-        from PIL import Image
-
-        img = Image.open(BytesIO(dados)).convert("RGB")
-        img.save(caminho_local, format="JPEG", quality=88)
-    except ImportError:
-        with open(caminho_local, "wb") as f:
-            f.write(dados)
-    except Exception:
-        raise ValueError("O arquivo do link não é uma imagem válida.")
-
-    return rota_web
 
 
 class RegistroController(BaseController):
@@ -88,9 +33,6 @@ class RegistroController(BaseController):
         dica_chef: str,
         imagem_url: str,
     ) -> dict:
-        url_validada = validar_url_opcional(imagem_url)
-        caminho_jpg = salvar_link_como_jpg(url_validada) if url_validada else ""
-
         return {
             "categoria_id": validar_uuid(categoria_id, "Categoria"),
             "titulo": validar_texto(titulo, "Nome da receita", minimo=2, maximo=100),
@@ -100,7 +42,7 @@ class RegistroController(BaseController):
             "ingredientes": validar_texto(ingredientes, "Ingredientes", minimo=5, maximo=3000),
             "modo_preparo": validar_texto(modo_preparo, "Modo de preparo", minimo=5, maximo=5000),
             "dica_chef": limpar_texto(dica_chef)[:500],
-            "imagem_url": caminho_jpg,
+            "imagem_url": validar_url_opcional(imagem_url),
         }
 
     def criar(
