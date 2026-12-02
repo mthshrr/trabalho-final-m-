@@ -46,6 +46,8 @@ def main(page: ft.Page):
         sessao["ultima_atividade"] = time.time()
         return False
 
+    sessao["verificar_inatividade"] = verificar_inatividade
+
     def renderizar():
         verificar_inatividade()
         page.controls.clear()

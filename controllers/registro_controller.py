@@ -85,13 +85,15 @@ class RegistroController(BaseController):
         imagem_url: str = "",
     ) -> tuple[bool, str]:
         try:
-            self.exigir_login()
+            user_id = self.exigir_login()
             rid = validar_uuid(registro_id, "Receita")
             dados = self._preparar_dados(
                 categoria_id, titulo, descricao, tempo_preparo,
                 rendimento, ingredientes, modo_preparo, dica_chef, imagem_url
             )
-            self.model.atualizar(rid, dados)
+            atualizado = self.model.atualizar(rid, user_id, dados)
+            if not atualizado:
+                return False, "Você não tem permissão para editar esta receita."
             return True, "Receita atualizada com sucesso!"
         except ValueError as e:
             return False, str(e)
@@ -100,9 +102,9 @@ class RegistroController(BaseController):
 
     def excluir(self, registro_id: str) -> tuple[bool, str]:
         try:
-            self.exigir_login()
+            user_id = self.exigir_login()
             rid = validar_uuid(registro_id, "Receita")
-            self.model.excluir(rid)
+            self.model.excluir(rid, user_id)
             return True, "Receita excluída."
         except ValueError as e:
             return False, str(e)

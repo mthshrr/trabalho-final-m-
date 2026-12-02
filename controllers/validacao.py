@@ -37,8 +37,8 @@ def validar_email(valor: str | None) -> str:
 
 def validar_senha(valor: str | None) -> str:
     senha = "" if valor is None else str(valor)
-    if len(senha) < 6:
-        raise ValueError("A senha deve ter no mínimo 6 caracteres.")
+    if len(senha) < 8:
+        raise ValueError("A senha deve ter no mínimo 8 caracteres.")
     if len(senha) > 128:
         raise ValueError("A senha deve ter no máximo 128 caracteres.")
     return senha
@@ -65,8 +65,8 @@ def validar_url_opcional(valor: str | None) -> str:
         return ""
     if len(url) > 500:
         raise ValueError("URL da imagem muito longa (máximo 500 caracteres).")
-    if not (url.startswith("http://") or url.startswith("https://") or url.startswith("/pratos/")):
-        raise ValueError("Cole um link válido começando com http:// ou https:// (ou deixe em branco).")
+    if not (url.startswith("https://") or url.startswith("/pratos/")):
+        raise ValueError("Cole um link seguro começando com https:// (ou deixe em branco).")
     return url
 
 

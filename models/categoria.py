@@ -27,12 +27,13 @@ class CategoriaModel:
                 continue
         raise ultimo_erro
 
-    def atualizar(self, categoria_id: str, nome: str, descricao: str = "") -> dict:
+    def atualizar(self, categoria_id: str, user_id: str, nome: str, descricao: str = "") -> dict:
         try:
             resp = (
                 self.client.table("categorias")
                 .update({"nome": nome, "descricao": descricao})
                 .eq("id", categoria_id)
+                .eq("user_id", user_id)
                 .execute()
             )
             return resp.data[0] if resp.data else {}
@@ -41,9 +42,16 @@ class CategoriaModel:
                 self.client.table("categorias")
                 .update({"nome": nome})
                 .eq("id", categoria_id)
+                .eq("user_id", user_id)
                 .execute()
             )
             return resp.data[0] if resp.data else {}
 
-    def excluir(self, categoria_id: str) -> None:
-        self.client.table("categorias").delete().eq("id", categoria_id).execute()
+    def excluir(self, categoria_id: str, user_id: str) -> None:
+        (
+            self.client.table("categorias")
+            .delete()
+            .eq("id", categoria_id)
+            .eq("user_id", user_id)
+            .execute()
+        )

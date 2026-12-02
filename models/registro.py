@@ -40,14 +40,21 @@ class RegistroModel:
         resp = self.client.table("registros").insert(dados).execute()
         return resp.data[0] if resp.data else {}
 
-    def atualizar(self, registro_id: str, dados: dict) -> dict:
+    def atualizar(self, registro_id: str, user_id: str, dados: dict) -> dict:
         resp = (
             self.client.table("registros")
             .update(dados)
             .eq("id", registro_id)
+            .eq("user_id", user_id)
             .execute()
         )
         return resp.data[0] if resp.data else {}
 
-    def excluir(self, registro_id: str) -> None:
-        self.client.table("registros").delete().eq("id", registro_id).execute()
+    def excluir(self, registro_id: str, user_id: str) -> None:
+        (
+            self.client.table("registros")
+            .delete()
+            .eq("id", registro_id)
+            .eq("user_id", user_id)
+            .execute()
+        )

@@ -33,11 +33,16 @@ def construir_principal_view(page: ft.Page, sessao: dict, cfg: dict, ao_sair) ->
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
-    def sair(_):
+    def sair(_=None):
         AuthController(sessao, cfg).logout()
         ao_sair()
 
     def navegar(destino: str):
+        verificar = sessao.get("verificar_inatividade")
+        if callable(verificar) and verificar():
+            ao_sair()
+            return
+
         aba_ativa["nome"] = destino
         atualizar_menu()
 
@@ -48,7 +53,7 @@ def construir_principal_view(page: ft.Page, sessao: dict, cfg: dict, ao_sair) ->
         elif destino == "contato":
             conteudo = construir_contato_view(page, sessao)
         elif destino == "perfil":
-            conteudo = construir_perfil_view(page, sessao, ao_sair)
+            conteudo = construir_perfil_view(page, sessao, sair)
         else:
             conteudo = construir_categorias_view(page, sessao)
 

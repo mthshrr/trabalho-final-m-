@@ -1,66 +1,54 @@
+from controllers.base import BaseController, traduzir_erro
+from controllers.validacao import validar_texto, validar_uuid
 from models.categoria import CategoriaModel
 
 
-class CategoriaController:
+class CategoriaController(BaseController):
     def __init__(self, sessao: dict):
-        self.sessao = sessao
+        super().__init__(sessao)
         self.model = CategoriaModel(sessao["client"])
 
     def listar(self) -> tuple[bool, list[dict] | str]:
-        if not self.sessao.get("user_id"):
-            return False, "Sessão expirada. Faça login novamente."
         try:
-            dados = self.model.listar()
-            return True, dados
+            self.exigir_login()
+            return True, self.model.listar()
         except Exception as exc:
-            print(f"Erro ao listar categorias: {exc}")
-            return False, "Não foi possível carregar as sugestões no momento."
+            return False, traduzir_erro(exc)
 
     def criar(self, nome: str, descricao: str = "") -> tuple[bool, str]:
-        user_id = self.sessao.get("user_id")
-        if not user_id:
-            return False, "Sessão expirada. Faça login novamente."
-
-        nome_limpo = (nome or "").strip()
-        desc_limpa = (descricao or "").strip()
-
-        if len(nome_limpo) < 2 or len(nome_limpo) > 80:
-            return False, "O título deve ter entre 2 e 80 caracteres."
-        if len(desc_limpa) > 300:
-            return False, "A descrição deve ter no máximo 300 caracteres."
-
         try:
+            user_id = self.exigir_login()
+            nome_limpo = validar_texto(nome, "Título", minimo=2, maximo=80)
+            desc_limpa = validar_texto(descricao, "Descrição", minimo=0, maximo=300, obrigatorio=False)
             self.model.criar(nome_limpo, desc_limpa, user_id=user_id)
             return True, "Sugestão salva com sucesso!"
+        except ValueError as exc:
+            return False, str(exc)
         except Exception as exc:
-            print(f"Erro ao criar categoria: {exc}")
-            return False, "Não foi possível salvar a sugestão. Tente novamente."
+            return False, traduzir_erro(exc)
 
     def atualizar(self, categoria_id: str, nome: str, descricao: str = "") -> tuple[bool, str]:
-        if not self.sessao.get("user_id"):
-            return False, "Sessão expirada. Faça login novamente."
-
-        nome_limpo = (nome or "").strip()
-        desc_limpa = (descricao or "").strip()
-
-        if len(nome_limpo) < 2 or len(nome_limpo) > 80:
-            return False, "O título deve ter entre 2 e 80 caracteres."
-        if len(desc_limpa) > 300:
-            return False, "A descrição deve ter no máximo 300 caracteres."
-
         try:
-            self.model.atualizar(categoria_id, nome_limpo, desc_limpa)
+            user_id = self.exigir_login()
+            cid = validar_uuid(categoria_id, "Categoria")
+            nome_limpo = validar_texto(nome, "Título", minimo=2, maximo=80)
+            desc_limpa = validar_texto(descricao, "Descrição", minimo=0, maximo=300, obrigatorio=False)
+            atualizado = self.model.atualizar(cid, user_id, nome_limpo, desc_limpa)
+            if not atualizado:
+                return False, "Você não tem permissão para editar esta sugestão."
             return True, "Sugestão atualizada com sucesso!"
+        except ValueError as exc:
+            return False, str(exc)
         except Exception as exc:
-            print(f"Erro ao atualizar categoria: {exc}")
-            return False, "Não foi possível atualizar a sugestão. Tente novamente."
+            return False, traduzir_erro(exc)
 
     def excluir(self, categoria_id: str) -> tuple[bool, str]:
-        if not self.sessao.get("user_id"):
-            return False, "Sessão expirada. Faça login novamente."
         try:
-            self.model.excluir(categoria_id)
+            user_id = self.exigir_login()
+            cid = validar_uuid(categoria_id, "Categoria")
+            self.model.excluir(cid, user_id)
             return True, "Sugestão removida."
+        except ValueError as exc:
+            return False, str(exc)
         except Exception as exc:
-            print(f"Erro ao excluir categoria: {exc}")
-            return False, "Não foi possível excluir a sugestão. Tente novamente."
+            return False, traduzir_erro(exc)

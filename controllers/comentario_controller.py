@@ -1,5 +1,5 @@
 from controllers.base import BaseController, traduzir_erro
-from controllers.validacao import limpar_texto, validar_email, validar_texto
+from controllers.validacao import limpar_texto, validar_email, validar_texto, validar_uuid
 from models.comentario import ComentarioModel
 
 
@@ -38,8 +38,11 @@ class ComentarioController(BaseController):
 
     def excluir(self, comentario_id: str) -> tuple[bool, str]:
         try:
-            self.exigir_login()
-            self.model.excluir(comentario_id)
+            user_id = self.exigir_login()
+            cid = validar_uuid(comentario_id, "Comentário")
+            self.model.excluir(cid, user_id)
             return True, "Comentário removido."
+        except ValueError as exc:
+            return False, str(exc)
         except Exception as exc:
             return False, traduzir_erro(exc)

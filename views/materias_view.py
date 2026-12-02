@@ -75,7 +75,25 @@ def construir_categorias_view(page: ft.Page, sessao: dict) -> ft.Control:
                 )
             )
         else:
+            user_id_atual = sessao.get("user_id")
             for idx, item in enumerate(dados, start=1):
+                eh_dono = item.get("user_id") == user_id_atual
+                acoes = []
+                if eh_dono:
+                    acoes = [
+                        botao_contorno("Editar", lambda _, c=item: abrir_edicao(c)),
+                        botao_contorno(
+                            "Excluir",
+                            lambda _, c=item: confirmar_exclusao(
+                                page,
+                                "Excluir sugestão",
+                                f"Remover '{c['nome']}'? As receitas vinculadas a ela também serão removidas.",
+                                lambda: (ctrl.excluir(c["id"]), carregar()),
+                            ),
+                            cor_texto=COR_ERRO,
+                        ),
+                    ]
+
                 grid_sugestoes.controls.append(
                     ft.Container(
                         col={"xs": 12, "sm": 6, "md": 4},
@@ -102,22 +120,7 @@ def construir_categorias_view(page: ft.Page, sessao: dict) -> ft.Control:
                                         ),
                                     ],
                                 ),
-                                ft.Row(
-                                    spacing=8,
-                                    controls=[
-                                        botao_contorno("Editar", lambda _, c=item: abrir_edicao(c)),
-                                        botao_contorno(
-                                            "Excluir",
-                                            lambda _, c=item: confirmar_exclusao(
-                                                page,
-                                                "Excluir sugestão",
-                                                f"Remover '{c['nome']}'? As receitas vinculadas a ela também serão removidas.",
-                                                lambda: (ctrl.excluir(c["id"]), carregar()),
-                                            ),
-                                            cor_texto=COR_ERRO,
-                                        ),
-                                    ],
-                                ),
+                                ft.Row(spacing=8, controls=acoes),
                             ],
                         ),
                     )

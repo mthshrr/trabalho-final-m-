@@ -1,6 +1,9 @@
+import logging
 from controllers.limitador import LIMITADOR_GLOBAL
-from controllers.validacao import validar_email, validar_texto
+from controllers.validacao import validar_email, validar_senha, validar_texto
 from models.database import criar_cliente_supabase
+
+logger = logging.getLogger("sabor_terra")
 
 
 class AuthController:
@@ -14,11 +17,11 @@ class AuthController:
         except ValueError as e:
             return False, str(e)
 
-        if not senha or len(senha) < 8:
+        if not senha or len(senha) < 8 or len(senha) > 128:
             return False, "E-mail ou senha inválidos."
 
-        chave_sessao = f"sessao:{id(self.sessao)}"
-        chave_email = f"email:{email}"
+        chave_sessao = f"login_sessao:{id(self.sessao)}"
+        chave_email = f"login_email:{email}"
 
         try:
             LIMITADOR_GLOBAL.verificar(chave_sessao)
@@ -41,37 +44,39 @@ class AuthController:
             self.sessao["email"] = resp.user.email
             return True, "Bem-vindo ao Sabor Terra!"
         except Exception as exc:
-            print("ERRO LOGIN SUPABASE:", repr(exc))
+            logger.warning("Falha no login para %s: %s", email, exc)
             LIMITADOR_GLOBAL.registrar_falha(chave_sessao)
             LIMITADOR_GLOBAL.registrar_falha(chave_email)
             msg_erro = str(exc)
             if "Invalid API key" in msg_erro:
-                return False, "Chave SUPABASE_KEY inválida no arquivo .env."
+                return False, "Erro de configuração do servidor."
             if "Email not confirmed" in msg_erro:
-                return False, "E-mail ainda não confirmado no Supabase."
+                return False, "E-mail ainda não confirmado. Verifique sua caixa de entrada."
             return False, "E-mail ou senha inválidos."
 
     def cadastrar(self, nome_raw: str, email_raw: str, senha: str) -> tuple[bool, str]:
+        chave_sessao = f"cadastro_sessao:{id(self.sessao)}"
         try:
+            LIMITADOR_GLOBAL.verificar(chave_sessao)
             nome = validar_texto(nome_raw, "Nome", minimo=2, maximo=80)
             email = validar_email(email_raw)
+            senha_valida = validar_senha(senha)
         except ValueError as e:
             return False, str(e)
-
-        if not senha or len(senha) < 8 or len(senha) > 128:
-            return False, "A senha deve ter entre 8 e 128 caracteres."
 
         try:
             client = self.sessao["client"]
             resp = client.auth.sign_up({
                 "email": email,
-                "password": senha,
+                "password": senha_valida,
                 "options": {"data": {"nome": nome}},
             })
             if not resp.user:
+                LIMITADOR_GLOBAL.registrar_falha(chave_sessao)
                 return False, "Não foi possível concluir o cadastro. Verifique os dados."
 
-            # Garante o registro do perfil na tabela 'perfis' se a sessão já estiver ativa
+            LIMITADOR_GLOBAL.registrar_falha(chave_sessao)
+
             try:
                 if resp.session:
                     client.table("perfis").upsert({
@@ -80,22 +85,19 @@ class AuthController:
                         "email": email,
                     }).execute()
             except Exception as exc_perfil:
-                print("AVISO PERFIL:", repr(exc_perfil))
+                logger.warning("Aviso ao criar perfil inicial: %s", exc_perfil)
 
             self.sessao["logado"] = True
             self.sessao["user_id"] = resp.user.id
             self.sessao["email"] = resp.user.email
             return True, "Conta criada com sucesso! Aproveite nossas receitas."
         except Exception as exc:
-            print("ERRO CADASTRO SUPABASE:", repr(exc))
+            logger.error("Erro no cadastro Supabase: %s", exc)
+            LIMITADOR_GLOBAL.registrar_falha(chave_sessao)
             msg_erro = str(exc)
             if "User already registered" in msg_erro:
                 return False, "Este e-mail já está cadastrado. Clique em 'Faça login'."
-            if "Invalid API key" in msg_erro:
-                return False, "Chave SUPABASE_KEY inválida no arquivo .env."
-            if "Database error" in msg_erro:
-                return False, "Erro interno no banco do Supabase ao salvar usuário."
-            return False, f"Erro no cadastro: {msg_erro}"
+            return False, "Não foi possível concluir o cadastro no momento. Tente novamente."
 
     def logout(self) -> None:
         try:

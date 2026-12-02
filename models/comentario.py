@@ -18,5 +18,11 @@ class ComentarioModel:
         resp = self.client.table("comentarios").insert(dados).execute()
         return resp.data[0] if resp.data else dados
 
-    def excluir(self, comentario_id: str) -> None:
-        self.client.table("comentarios").delete().eq("id", comentario_id).execute()
+    def excluir(self, comentario_id: str, user_id: str) -> None:
+        (
+            self.client.table("comentarios")
+            .delete()
+            .eq("id", comentario_id)
+            .eq("user_id", user_id)
+            .execute()
+        )
